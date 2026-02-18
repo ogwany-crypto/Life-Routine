@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="생산성 × 학습 중심 루틴 재설계 시스템">
+<title>Life Routine Redesign</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:'DM Sans',sans-serif;background:#0F172A;color:#F1F5F9;overscroll-behavior:none}
+::-webkit-scrollbar{width:0;display:none}
+input,select,button{font-family:'DM Sans',sans-serif;outline:none}
+
+.app{max-width:480px;margin:0 auto;padding:16px 16px env(safe-area-inset-bottom,16px);min-height:100vh;position:relative}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes checkPop{0%{transform:scale(0)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes progressFill{from{width:0}}
+@keyframes tipFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes confetti{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(-60px) rotate(360deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 8px rgba(139,92,246,0.3)}50%{box-shadow:0 0 20px rgba(139,92,246,0.6)}}
+
+.fade-in{animation:fadeIn .4s ease}
+.slide-in{animation:slideIn .4s ease both}
+
+/* Header */
+.header{text-align:center;padding:20px 0 16px}
+.header h1{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;background:linear-gradient(135deg,#F97316,#8B5CF6,#3B82F6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.header p{color:#64748B;font-size:13px}
+
+/* Install Banner */
+.install-banner{background:linear-gradient(135deg,#8B5CF620,#3B82F620);border:1px solid #8B5CF640;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:none;align-items:center;gap:12px;animation:fadeIn .4s ease}
+.install-banner.show{display:flex}
+.install-banner p{flex:1;font-size:12.5px;color:#C4B5FD;line-height:1.5}
+.install-banner button{background:linear-gradient(135deg,#8B5CF6,#7C3AED);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.install-banner .close-btn{background:none;color:#64748B;padding:4px;font-size:18px;min-width:auto}
+
+/* Tabs */
+.tabs{display:flex;gap:3px;background:#1E293B;border-radius:12px;padding:3px;margin-bottom:16px;border:1px solid #334155}
+.tab-btn{flex:1;padding:10px 0;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .3s;background:transparent;color:#64748B}
+.tab-btn.active{background:linear-gradient(135deg,#3B82F6,#8B5CF6);color:#fff}
+
+/* Day Selector */
+.days{display:flex;gap:5px;margin-bottom:16px;justify-content:center}
+.day-btn{width:44px;height:52px;border-radius:12px;border:1px solid #334155;background:#1E293B;color:#64748B;cursor:pointer;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all .2s}
+.day-btn.active{border-color:#8B5CF6;background:linear-gradient(135deg,#4338CA22,#7C3AED22);color:#C4B5FD;font-weight:700}
+.day-btn .dot{font-size:8px}
+
+/* Progress */
+.progress-card{background:#1E293B;border-radius:14px;padding:16px;margin-bottom:16px;border:1px solid #334155}
+.progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.progress-label{font-size:13px;color:#94A3B8}
+.progress-pct{font-size:22px;font-weight:700}
+.progress-bar{background:#0F172A;border-radius:8px;height:10px;overflow:hidden}
+.progress-fill{height:100%;border-radius:8px;transition:width .5s cubic-bezier(.4,0,.2,1);animation:progressFill .8s ease}
+.progress-footer{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#64748B}
+
+/* Time Block */
+.time-block{margin-bottom:14px;border-radius:16px;overflow:hidden;border:1px solid #334155;background:#1E293B}
+.block-header{padding:13px 16px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+.block-title{font-size:15px;font-weight:700}
+.block-time{font-size:11px;color:#64748B;margin-top:2px}
+.block-count{font-size:12px;color:#64748B}
+
+.habit-item{display:flex;align-items:center;gap:12px;padding:11px 12px;cursor:pointer;transition:background .15s;border-bottom:1px solid #1a2332}
+.habit-item:last-child{border-bottom:none}
+.habit-item:active{background:#ffffff08}
+.habit-item.checked{background:#ffffff04}
+
+.checkbox{width:22px;height:22px;border-radius:7px;border:2px solid #475569;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.checkbox.checked{border:none;animation:checkPop .3s ease}
+.checkbox svg{display:none}
+.checkbox.checked svg{display:block}
+
+.habit-text{flex:1;font-size:13.5px;color:#E2E8F0;transition:all .2s;line-height:1.4}
+.habit-text.checked{color:#64748B;text-decoration:line-through}
+
+.habit-meta{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.badge{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600}
+.minutes{font-size:11px;color:#475569}
+
+/* Add Habit */
+.add-section{background:#1E293B;border-radius:14px;padding:16px;margin-bottom:14px;border:1px dashed #475569}
+.add-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.add-title{font-size:14px;font-weight:600;color:#94A3B8}
+.edit-btn{border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.add-row{display:flex;gap:8px;margin-bottom:8px}
+.add-row:last-child{margin-bottom:0}
+.add-select,.add-input{padding:9px 10px;border-radius:8px;border:1px solid #334155;background:#0F172A;color:#E2E8F0;font-size:13px}
+.add-select{flex:1}
+.add-input{flex:1}
+.add-btn{padding:9px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,#3B82F6,#8B5CF6);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.remove-btn{background:#EF444420;color:#EF4444;border:none;border-radius:6px;width:22px;height:22px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* Stats */
+.stat-card{background:#1E293B;border-radius:14px;padding:18px;margin-bottom:14px;border:1px solid #334155}
+.stat-card h3{font-size:15px;font-weight:700;margin-bottom:14px;color:#E2E8F0}
+
+.week-bars{display:flex;gap:8px;justify-content:center}
+.week-col{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.bar-track{width:100%;height:80px;background:#0F172A;border-radius:8px;position:relative;overflow:hidden}
+.bar-fill{position:absolute;bottom:0;left:0;right:0;border-radius:0 0 8px 8px;transition:height .5s ease}
+.bar-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700}
+.bar-day{font-size:12px;color:#94A3B8;font-weight:500}
+
+.cat-row{margin-bottom:14px}
+.cat-header{display:flex;justify-content:space-between;margin-bottom:6px}
+.cat-name{font-size:13px;font-weight:600}
+.cat-count{font-size:12px;color:#64748B}
+.cat-bar{background:#0F172A;border-radius:6px;height:8px;overflow:hidden}
+.cat-fill{height:100%;border-radius:6px;transition:width .5s ease}
+
+/* Stacking Guide */
+.stack-formula{background:#0F172A;border-radius:10px;padding:14px;margin-bottom:12px;border-left:3px solid #8B5CF6}
+.stack-formula p{font-size:13px;color:#C4B5FD;font-weight:600;font-style:italic}
+.stack-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1E293B;border-radius:10px;margin-bottom:6px}
+.stack-icon{font-size:20px;flex-shrink:0}
+.stack-text{font-size:12.5px;line-height:1.6}
+.stack-before{color:#64748B}
+.stack-arrow{color:#F97316;font-weight:600}
+.stack-after{color:#E2E8F0}
+
+/* Tip */
+.tip-box{background:linear-gradient(135deg,#F9731615,#8B5CF615);border-radius:14px;padding:16px;border:1px solid #F9731630;margin-bottom:14px}
+.tip-text{font-size:13px;color:#FED7AA;line-height:1.7}
+
+/* Streak Banner */
+.streak-banner{background:linear-gradient(135deg,#10B98120,#059669120);border:1px solid #10B98140;border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;display:none}
+.streak-banner.show{display:block;animation:fadeIn .4s ease}
+.streak-emoji{font-size:28px;margin-bottom:4px}
+.streak-text{font-size:14px;font-weight:700;color:#34D399}
+.streak-sub{font-size:12px;color:#6EE7B7;margin-top:2px}
+
+/* Confetti */
+.confetti-container{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:999;overflow:hidden}
+.confetti-piece{position:absolute;width:8px;height:8px;border-radius:2px;animation:confetti 1.5s ease forwards}
+
+/* Footer */
+.footer{text-align:center;padding:16px 0 24px}
+.footer p{font-size:11px;color:#475569}
+
+/* Bottom Nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#1E293B;border-top:1px solid #334155;display:flex;padding:8px 0 env(safe-area-inset-bottom,8px);z-index:100}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border:none;background:none;color:#64748B;font-size:10px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+.nav-btn.active{color:#8B5CF6}
+.nav-icon{font-size:20px}
+
+.app{padding-bottom:80px}
+
+/* Notification Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1E293B;border:1px solid #334155;border-radius:12px;padding:12px 20px;font-size:13px;color:#E2E8F0;z-index:1000;display:none;box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:fadeIn .3s ease}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Install Banner -->
+  <div class="install-banner" id="installBanner">
+    <p>📱 홈 화면에 추가하면 앱처럼 사용할 수 있어요!</p>
+    <button onclick="installApp()">설치</button>
+    <button class="close-btn" onclick="dismissInstall()">×</button>
+  </div>
+
+  <!-- Header -->
+  <div class="header fade-in">
+    <h1>Life Routine Redesign</h1>
+    <p>생산성 × 학습 중심 루틴 재설계 시스템</p>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('routine')" id="navRoutine">
+      <span class="nav-icon">📋</span>루틴
+    </button>
+    <button class="nav-btn" onclick="switchTab('stats')" id="navStats">
+      <span class="nav-icon">📊</span>통계
+    </button>
+    <button class="nav-btn" onclick="switchTab('guide')" id="navGuide">
+      <span class="nav-icon">💡</span>가이드
+    </button>
+  </div>
+
+  <!-- Content will be rendered by JS -->
+  <div id="content"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<!-- Confetti -->
+<div class="confetti-container" id="confetti"></div>
+
+<script>
+// ===== DATA =====
+const timeBlocks = [
+  { id:"morning", label:"🌅 모닝 루틴", time:"06:00 – 09:00", color:"#F97316",
+    habits:[
+      {id:"m1",text:"기상 후 물 한 잔 마시기",type:"health",min:1},
+      {id:"m2",text:"5분 스트레칭 / 명상",type:"health",min:5},
+      {id:"m3",text:"오늘의 Top 3 목표 적기",type:"productivity",min:3},
+      {id:"m4",text:"학습 자료 15분 읽기 (책/아티클)",type:"learning",min:15}
+    ]},
+  { id:"work", label:"💻 업무 / 집중 시간", time:"09:00 – 18:00", color:"#3B82F6",
+    habits:[
+      {id:"w1",text:"포모도로 기법 (25+5분) × 4세트",type:"productivity",min:120},
+      {id:"w2",text:"이메일/메신저는 정해진 시간에만",type:"productivity",min:0},
+      {id:"w3",text:"점심 후 10분 산책 (뇌 리프레시)",type:"health",min:10},
+      {id:"w4",text:"하루 1개 새로운 개념/스킬 메모",type:"learning",min:5}
+    ]},
+  { id:"evening", label:"🌆 저녁 루틴", time:"18:00 – 21:00", color:"#8B5CF6",
+    habits:[
+      {id:"e1",text:"업무 종료 후 오늘의 성과 3줄 회고",type:"productivity",min:3},
+      {id:"e2",text:"자기계발 학습 30분 (강의/사이드 프로젝트)",type:"learning",min:30},
+      {id:"e3",text:"내일 할 일 미리 정리하기",type:"productivity",min:5},
+      {id:"e4",text:"디지털 디톡스 시작 (SNS/뉴스 끊기)",type:"health",min:0}
+    ]},
+  { id:"night", label:"🌙 나이트 루틴", time:"21:00 – 23:00", color:"#0D9488",
+    habits:[
+      {id:"n1",text:"오늘 배운 것 1가지 저널에 기록",type:"learning",min:5},
+      {id:"n2",text:"가벼운 독서 20분",type:"learning",min:20},
+      {id:"n3",text:"내일 입을 옷 / 준비물 세팅",type:"productivity",min:3},
+      {id:"n4",text:"수면 환경 만들기 (조명, 폰 치우기)",type:"health",min:2}
+    ]}
+];
+
+const weekDays = ["월","화","수","목","금","토","일"];
+const typeLabels = {
+  productivity:{label:"생산성",color:"#3B82F6",bg:"#EFF6FF"},
+  learning:{label:"학습",color:"#8B5CF6",bg:"#F5F3FF"},
+  health:{label:"건강",color:"#10B981",bg:"#ECFDF5"}
+};
+const tips = [
+  "💡 습관 스태킹: 기존 습관 뒤에 새 습관을 붙이세요. '커피 내리는 동안 → 감사일기 쓰기'",
+  "💡 2분 규칙: 2분 안에 끝낼 수 있는 일은 바로 하세요.",
+  "💡 작게 시작하기: '매일 1시간 운동' 대신 '팔굽혀펴기 1개'부터 시작하세요.",
+  "💡 환경 디자인: 좋은 습관 도구는 눈에 보이게, 나쁜 습관 유혹은 안 보이게.",
+  "💡 습관 형성에는 평균 66일이 걸립니다. 조급해하지 마세요!",
+  "💡 달력에 X표를 하면 연속 기록을 깨고 싶지 않은 심리가 작동합니다.",
+  "💡 MIT(Most Important Task): 매일 가장 중요한 일 3개만 먼저 끝내세요.",
+  "💡 의지력은 근육처럼 피로해집니다. 중요한 습관은 아침에 배치하세요."
+];
+
+// ===== STATE =====
+let state = {
+  tab: 'routine',
+  selectedDay: new Date().getDay() === 0 ? 6 : new Date().getDay() - 1,
+  checked: {},
+  customHabits: {},
+  editMode: false,
+  tipIndex: 0
+};
+
+// ===== STORAGE =====
+function saveState() {
+  try {
+    localStorage.setItem('routine-state', JSON.stringify({
+      checked: state.checked,
+      customHabits: state.customHabits
+    }));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('routine-state'));
+    if (saved) {
+      state.checked = saved.checked || {};
+      state.customHabits = saved.customHabits || {};
+    }
+  } catch(e) {}
+}
+
+// ===== HELPERS =====
+function getAllHabits(blockId) {
+  const block = timeBlocks.find(b => b.id === blockId);
+  return [...(block ? block.habits : []), ...(state.customHabits[blockId] || [])];
+}
+
+function getDateKey(dayIdx) {
+  const now = new Date();
+  const currentDayIdx = now.getDay() === 0 ? 6 : now.getDay() - 1;
+  const diff = dayIdx - currentDayIdx;
+  const d = new Date(now);
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().split('T')[0];
+}
+
+function getDayProgress(dayIdx) {
+  const dateKey = getDateKey(dayIdx);
+  let total = 0, done = 0;
+  timeBlocks.forEach(b => {
+    const habits = getAllHabits(b.id);
+    total += habits.length;
+    done += habits.filter(h => state.checked[`${dateKey}-${h.id}`]).length;
+  });
+  return { total, done, pct: total > 0 ? Math.round(done/total*100) : 0 };
+}
+
+function getTodayMinutes() {
+  const dateKey = getDateKey(state.selectedDay);
+  let mins = 0;
+  timeBlocks.forEach(b => {
+    getAllHabits(b.id).filter(h => state.checked[`${dateKey}-${h.id}`]).forEach(h => mins += (h.min || 0));
+  });
+  return mins;
+}
+
+// ===== ACTIONS =====
+function toggleHabit(habitId) {
+  const dateKey = getDateKey(state.selectedDay);
+  const key = `${dateKey}-${habitId}`;
+  state.checked[key] = !state.checked[key];
+  saveState();
+  render();
+
+  // Check if all done
+  const prog = getDayProgress(state.selectedDay);
+  if (prog.pct === 100) showConfetti();
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  render();
+}
+
+function selectDay(idx) {
+  state.selectedDay = idx;
+  render();
+}
+
+function addCustomHabit() {
+  const blockSel = document.getElementById('addBlock');
+  const typeSel = document.getElementById('addType');
+  const textInp = document.getElementById('addText');
+  if (!blockSel.value || !textInp.value.trim()) {
+    showToast('시간대와 습관 내용을 입력해주세요');
+    return;
+  }
+  const id = 'c' + Date.now();
+  if (!state.customHabits[blockSel.value]) state.customHabits[blockSel.value] = [];
+  state.customHabits[blockSel.value].push({
+    id, text: textInp.value.trim(), type: typeSel.value, min: 5
+  });
+  textInp.value = '';
+  saveState();
+  render();
+  showToast('✅ 새 습관이 추가되었습니다');
+}
+
+function removeCustom(blockId, habitId) {
+  state.customHabits[blockId] = (state.customHabits[blockId] || []).filter(h => h.id !== habitId);
+  saveState();
+  render();
+}
+
+function toggleEdit() {
+  state.editMode = !state.editMode;
+  render();
+}
+
+// ===== UI EFFECTS =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function showConfetti() {
+  const c = document.getElementById('confetti');
+  c.innerHTML = '';
+  const colors = ['#F97316','#3B82F6','#8B5CF6','#10B981','#EF4444','#FBBF24'];
+  for (let i = 0; i < 30; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `left:${Math.random()*100}%;top:${60+Math.random()*40}%;background:${colors[i%colors.length]};animation-delay:${Math.random()*0.5}s;animation-duration:${1+Math.random()}s;width:${6+Math.random()*6}px;height:${6+Math.random()*6}px;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    c.appendChild(piece);
+  }
+  setTimeout(() => c.innerHTML = '', 2500);
+  showToast('🎉 오늘의 모든 습관을 완료했습니다!');
+}
+
+// ===== RENDER =====
+function render() {
+  const content = document.getElementById('content');
+  
+  if (state.tab === 'routine') content.innerHTML = renderRoutine();
+  else if (state.tab === 'stats') content.innerHTML = renderStats();
+  else if (state.tab === 'guide') content.innerHTML = renderGuide();
+}
+
+function renderRoutine() {
+  const prog = getDayProgress(state.selectedDay);
+  const dateKey = getDateKey(state.selectedDay);
+  const mins = getTodayMinutes();
+  
+  let html = '';
+
+  // Streak check
+  let streak = 0;
+  const today = new Date();
+  const todayDayIdx = today.getDay() === 0 ? 6 : today.getDay() - 1;
+  for (let i = 0; i < 7; i++) {
+    const p = getDayProgress(todayDayIdx - i < 0 ? todayDayIdx - i + 7 : todayDayIdx - i);
+    if (p.pct === 100) streak++; else break;
+  }
+  if (streak >= 2) {
+    html += `<div class="streak-banner show"><div class="streak-emoji">🔥</div><div class="streak-text">${streak}일 연속 달성!</div><div class="streak-sub">놀라운 지속력이에요. 계속 가보세요!</div></div>`;
+  }
+
+  // Days
+  html += '<div class="days">';
+  weekDays.forEach((d, i) => {
+    const p = getDayProgress(i);
+    const isActive = i === state.selectedDay;
+    let indicator = '';
+    if (p.pct === 100) indicator = '<span style="font-size:10px">✅</span>';
+    else if (p.done > 0) indicator = '<span class="dot" style="color:#F97316">●</span>';
+    html += `<button class="day-btn ${isActive?'active':''}" onclick="selectDay(${i})">${d}${indicator}</button>`;
+  });
+  html += '</div>';
+
+  // Progress
+  const progColor = prog.pct === 100 ? '#10B981' : '#F1F5F9';
+  const fillGrad = prog.pct === 100 ? 'linear-gradient(90deg,#10B981,#34D399)' : 'linear-gradient(90deg,#3B82F6,#8B5CF6,#F97316)';
+  html += `<div class="progress-card">
+    <div class="progress-header"><span class="progress-label">오늘의 달성률</span><span class="progress-pct" style="color:${progColor}">${prog.pct}%</span></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${prog.pct}%;background:${fillGrad}"></div></div>
+    <div class="progress-footer"><span>${prog.done}/${prog.total} 완료</span><span>⏱ 투자 시간: ${mins}분</span></div>
+  </div>`;
+
+  // Time Blocks
+  timeBlocks.forEach((block, bi) => {
+    const habits = getAllHabits(block.id);
+    const blockDone = habits.filter(h => state.checked[`${dateKey}-${h.id}`]).length;
+    
+    html += `<div class="time-block slide-in" style="animation-delay:${bi*0.08}s">
+      <div class="block-header" style="background:linear-gradient(135deg,${block.color}15,${block.color}08)">
+        <div><div class="block-title" style="color:${block.color}">${block.label}</div><div class="block-time">${block.time}</div></div>
+        <div class="block-count">${blockDone}/${habits.length}</div>
+      </div>`;
+    
+    habits.forEach(h => {
+      const isChecked = state.checked[`${dateKey}-${h.id}`];
+      const isCustom = h.id.startsWith('c');
+      const tl = typeLabels[h.type];
+      
+      html += `<div class="habit-item ${isChecked?'checked':''}" onclick="toggleHabit('${h.id}')">
+        <div class="checkbox ${isChecked?'checked':''}" style="${isChecked?'background:'+block.color:''}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <span class="habit-text ${isChecked?'checked':''}">${h.text}</span>
+        <div class="habit-meta">
+          <span class="badge" style="background:${tl.bg}20;color:${tl.color}">${tl.label}</span>
+          ${h.min > 0 ? `<span class="minutes">${h.min}분</span>` : ''}
+          ${isCustom && state.editMode ? `<button class="remove-btn" onclick="event.stopPropagation();removeCustom('${block.id}','${h.id}')">✕</button>` : ''}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+
+  // Add Habit
+  html += `<div class="add-section">
+    <div class="add-header">
+      <span class="add-title">✏️ 나만의 습관 추가</span>
+      <button class="edit-btn" style="background:${state.editMode?'#EF444420':'#3B82F620'};color:${state.editMode?'#EF4444':'#3B82F6'}" onclick="toggleEdit()">${state.editMode?'완료':'편집'}</button>
+    </div>
+    <div class="add-row">
+      <select id="addBlock" class="add-select">
+        <option value="">시간대 선택</option>
+        ${timeBlocks.map(b => `<option value="${b.id}">${b.label}</option>`).join('')}
+      </select>
+      <select id="addType" class="add-select" style="width:90px;flex:none">
+        ${Object.entries(typeLabels).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="add-row">
+      <input id="addText" class="add-input" placeholder="새 습관을 입력하세요..." onkeydown="if(event.key==='Enter')addCustomHabit()">
+      <button class="add-btn" onclick="addCustomHabit()">추가</button>
+    </div>
+  </div>`;
+
+  return html;
+}
+
+function renderStats() {
+  let html = '';
+
+  // Weekly Overview
+  html += '<div class="stat-card fade-in"><h3>📅 주간 달성 현황</h3><div class="week-bars">';
+  weekDays.forEach((d, i) => {
+    const p = getDayProgress(i);
+    const color = p.pct === 100 ? 'linear-gradient(180deg,#10B981,#059669)' : p.pct > 50 ? 'linear-gradient(180deg,#3B82F6,#2563EB)' : p.pct > 0 ? 'linear-gradient(180deg,#F97316,#EA580C)' : 'transparent';
+    const textColor = p.pct > 40 ? '#fff' : '#64748B';
+    html += `<div class="week-col"><div class="bar-track"><div class="bar-fill" style="height:${p.pct}%;background:${color}"></div><span class="bar-label" style="color:${textColor}">${p.pct}%</span></div><span class="bar-day">${d}</span></div>`;
+  });
+  html += '</div></div>';
+
+  // Category
+  const dateKey = getDateKey(state.selectedDay);
+  html += '<div class="stat-card fade-in"><h3>🎯 카테고리별 분석 (' + weekDays[state.selectedDay] + '요일)</h3>';
+  Object.entries(typeLabels).forEach(([type, info]) => {
+    const all = timeBlocks.flatMap(b => getAllHabits(b.id).filter(h => h.type === type));
+    const done = all.filter(h => state.checked[`${dateKey}-${h.id}`]);
+    const pct = all.length > 0 ? Math.round(done.length/all.length*100) : 0;
+    html += `<div class="cat-row">
+      <div class="cat-header"><span class="cat-name" style="color:${info.color}">${info.label}</span><span class="cat-count">${done.length}/${all.length} (${pct}%)</span></div>
+      <div class="cat-bar"><div class="cat-fill" style="width:${pct}%;background:${info.color}"></div></div>
+    </div>`;
+  });
+  html += '</div>';
+
+  // Weekly Summary
+  let weekTotal = 0, weekDone = 0, weekMins = 0;
+  for (let i = 0; i < 7; i++) {
+    const dk = getDateKey(i);
+    timeBlocks.forEach(b => {
+      const habits = getAllHabits(b.id);
+      weekTotal += habits.length;
+      habits.forEach(h => {
+        if (state.checked[`${dk}-${h.id}`]) { weekDone++; weekMins += (h.min || 0); }
+      });
+    });
+  }
+  const weekPct = weekTotal > 0 ? Math.round(weekDone/weekTotal*100) : 0;
+
+  html += `<div class="stat-card fade-in"><h3>📈 이번 주 요약</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+      <div style="background:#0F172A;border-radius:10px;padding:14px 8px">
+        <div style="font-size:22px;font-weight:700;color:#3B82F6">${weekPct}%</div>
+        <div style="font-size:11px;color:#64748B;margin-top:4px">주간 달성률</div>
+      </div>
+      <div style="background:#0F172A;border-radius:10px;padding:14px 8px">
+        <div style="font-size:22px;font-weight:700;color:#8B5CF6">${weekDone}</div>
+        <div style="font-size:11px;color:#64748B;margin-top:4px">완료한 습관</div>
+      </div>
+      <div style="background:#0F172A;border-radius:10px;padding:14px 8px">
+        <div style="font-size:22px;font-weight:700;color:#F97316">${weekMins}분</div>
+        <div style="font-size:11px;color:#64748B;margin-top:4px">투자 시간</div>
+      </div>
+    </div>
+  </div>`;
+
+  return html;
+}
+
+function renderGuide() {
+  let html = '';
+
+  // Stacking Guide
+  html += `<div class="stat-card fade-in">
+    <h3>🔗 습관 스태킹 가이드</h3>
+    <p style="font-size:13px;color:#94A3B8;line-height:1.7;margin-bottom:14px">기존 습관에 새 습관을 연결하면 성공률이 크게 높아집니다.</p>
+    <div class="stack-formula"><p>"[기존 습관]을 한 후에, [새로운 습관]을 한다."</p></div>`;
+  
+  const stacks = [
+    {icon:"☕",before:"커피를 내리는 동안",after:"오늘의 Top 3 목표를 적는다"},
+    {icon:"🚶",before:"점심 식사 후에",after:"10분 산책을 한다"},
+    {icon:"📝",before:"노트북을 닫은 후에",after:"오늘의 성과 3줄을 회고한다"},
+    {icon:"📖",before:"잠자리에 누운 후에",after:"오늘 배운 것 1가지를 기록한다"},
+    {icon:"🪥",before:"양치질을 한 후에",after:"내일 입을 옷을 준비한다"},
+    {icon:"🚗",before:"출퇴근 이동 중에",after:"교육 팟캐스트 10분 듣기"}
+  ];
+  stacks.forEach(s => {
+    html += `<div class="stack-item"><span class="stack-icon">${s.icon}</span><div class="stack-text"><span class="stack-before">${s.before}</span><span class="stack-arrow"> → </span><span class="stack-after">${s.after}</span></div></div>`;
+  });
+  html += '</div>';
+
+  // Core Principles
+  html += `<div class="stat-card fade-in"><h3>🧠 핵심 원칙 4가지</h3>`;
+  const principles = [
+    {emoji:"🎯",title:"분명하게 만들기 (Cue)",desc:"습관을 언제, 어디서 할지 구체적으로 정하세요. '운동하기' → '오전 7시에 거실에서 스쿼트 10개'"},
+    {emoji:"❤️",title:"매력적으로 만들기 (Craving)",desc:"습관 뒤에 좋아하는 활동을 연결하세요. '공부 30분 후 → 좋아하는 음료 마시기'"},
+    {emoji:"⚡",title:"쉽게 만들기 (Response)",desc:"마찰을 줄이세요. 운동복을 미리 꺼놓고, 책을 베개 위에 올려두세요."},
+    {emoji:"🏆",title:"만족스럽게 만들기 (Reward)",desc:"습관 체크 시 즉각적인 보상을 느끼세요. 이 앱의 체크 애니메이션도 그 역할을 합니다!"}
+  ];
+  principles.forEach(p => {
+    html += `<div style="background:#0F172A;border-radius:10px;padding:14px;margin-bottom:8px">
+      <div style="font-size:14px;font-weight:700;color:#E2E8F0;margin-bottom:6px">${p.emoji} ${p.title}</div>
+      <div style="font-size:12.5px;color:#94A3B8;line-height:1.6">${p.desc}</div>
+    </div>`;
+  });
+  html += '</div>';
+
+  // Tips carousel
+  html += `<div class="tip-box"><p class="tip-text" id="tipText">${tips[state.tipIndex]}</p></div>`;
+
+  // Timeline
+  html += `<div class="stat-card fade-in"><h3>⏰ 추천 루틴 타임라인</h3>
+    <div style="position:relative;padding-left:24px">`;
+  const timeline = [
+    {t:"06:00",text:"기상 → 물 마시기",color:"#F97316"},
+    {t:"06:05",text:"스트레칭 / 명상 5분",color:"#F97316"},
+    {t:"06:10",text:"Top 3 목표 작성",color:"#F97316"},
+    {t:"06:15",text:"학습 자료 읽기 15분",color:"#F97316"},
+    {t:"09:00",text:"포모도로 집중 세션 시작",color:"#3B82F6"},
+    {t:"12:30",text:"점심 후 10분 산책",color:"#3B82F6"},
+    {t:"18:00",text:"성과 회고 3줄",color:"#8B5CF6"},
+    {t:"18:15",text:"자기계발 학습 30분",color:"#8B5CF6"},
+    {t:"21:00",text:"저널 기록 + 독서",color:"#0D9488"},
+    {t:"22:30",text:"수면 준비 + 디지털 디톡스",color:"#0D9488"},
+  ];
+  timeline.forEach((item, i) => {
+    html += `<div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:${i<timeline.length-1?'12':'0'}px;position:relative">
+      <div style="position:absolute;left:-24px;top:0;bottom:${i<timeline.length-1?'-12':'0'}px;width:2px;background:#334155"></div>
+      <div style="position:absolute;left:-28px;top:4px;width:10px;height:10px;border-radius:50%;background:${item.color};border:2px solid #0F172A;z-index:1"></div>
+      <span style="font-size:12px;color:#64748B;font-weight:600;min-width:42px">${item.t}</span>
+      <span style="font-size:13px;color:#E2E8F0">${item.text}</span>
+    </div>`;
+  });
+  html += '</div></div>';
+
+  html += '<div class="footer"><p>매일 작은 습관이 쌓여 큰 변화를 만듭니다 ✨</p></div>';
+  return html;
+}
+
+// ===== PWA INSTALL =====
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r => {
+      if (r.outcome === 'accepted') showToast('🎉 앱이 설치되었습니다!');
+      deferredPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    });
+  }
+}
+
+function dismissInstall() {
+  document.getElementById('installBanner').classList.remove('show');
+}
+
+// ===== SERVICE WORKER =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => {
+    console.log('SW registered');
+  }).catch(err => console.log('SW error:', err));
+}
+
+// ===== TIP ROTATION =====
+setInterval(() => {
+  state.tipIndex = (state.tipIndex + 1) % tips.length;
+  const el = document.getElementById('tipText');
+  if (el) {
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.textContent = tips[state.tipIndex];
+    el.style.animation = 'tipFade .4s ease';
+  }
+}, 6000);
+
+// ===== INIT =====
+loadState();
+render();
+</script>
+</body>
+</html>
